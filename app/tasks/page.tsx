@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MoreHorizontal, Settings2, Trash2, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useStore } from '@/lib/store';
@@ -12,6 +12,9 @@ import { TrashModal } from '@/components/tasks/TrashModal';
 import { CalendarChips, ManageCalendarsSheet } from '@/components/work/CalendarChips';
 import { QuickAddBar, TaskRow, useToday } from '@/components/work/TaskParts';
 import { TaskSheet } from '@/components/work/TaskSheet';
+import { LayoutToggle } from '@/components/work/LayoutToggle';
+import { CardGrid } from '@/components/work/TaskCard';
+import { useLayoutMode } from '@/lib/hooks/useLayoutMode';
 
 function Section({
   title,
@@ -19,29 +22,39 @@ function Section({
   tasks,
   onOpen,
   hint,
+  boxes,
+  id,
 }: {
   title: string;
   tone?: 'red' | 'muted';
   tasks: Task[];
   onOpen: (t: Task) => void;
   hint?: string;
+  boxes?: boolean;
+  id?: string;
 }) {
   if (tasks.length === 0) return null;
   return (
-    <section>
+    <section id={id} className="scroll-mt-24">
       <div className="mb-2 flex items-baseline gap-2 px-1">
         <h2 className={cn('text-[11px] font-bold uppercase tracking-[0.12em]', tone === 'red' ? 'text-red-500' : 'text-muted-foreground')}>{title}</h2>
         <span className="text-[11px] text-muted-foreground">{tasks.length}</span>
         {hint && <span className="ml-auto text-[11px] text-muted-foreground">{hint}</span>}
       </div>
-      <div className="space-y-2">
-        {tasks.map((t) => (
-          <TaskRow key={t.id} task={t} onOpen={onOpen} expandable withStatus />
-        ))}
-      </div>
+      {boxes ? (
+        <CardGrid tasks={tasks} onOpen={onOpen} />
+      ) : (
+        <div className="space-y-2">
+          {tasks.map((t) => (
+            <TaskRow key={t.id} task={t} onOpen={onOpen} expandable withStatus />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
+
+type Tab = 'all' | 'overdue' | 'today' | 'inbox' | 'upcoming' | 'blocked' | 'done';
 
 export default function TasksPage() {
   const { tasks, deletedTasks, clearAllTasks } = useStore();
@@ -52,6 +65,17 @@ export default function TasksPage() {
   const [trash, setTrash] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const today = useToday();
+  const [layout] = useLayoutMode();
+  const boxes = layout === 'boxes';
+  const [tab, setTab] = useState<Tab>('all');
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get('section');
+    if (q && ['overdue', 'today', 'inbox', 'upcoming', 'blocked', 'done'].includes(q)) {
+      setTab(q as Tab);
+      if (q === 'done') setShowDone(true);
+    }
+  }, []);
 
   const groups = useMemo(() => {
     const list = topLevel(tasks).filter((t) => filter === 'ALL' || t.businessCode === filter);
@@ -70,6 +94,16 @@ export default function TasksPage() {
 
   const left = groups.overdue.length + groups.today.length;
   const open = (t: Task) => setOpenId(t.id);
+  const show = (k: Tab) => tab === 'all' || tab === k;
+  const tabs: { key: Tab; label: string; n: number }[] = [
+    { key: 'all', label: 'All', n: groups.total - groups.done.length },
+    { key: 'overdue', label: 'Overdue', n: groups.overdue.length },
+    { key: 'today', label: 'Today', n: groups.today.length },
+    { key: 'inbox', label: 'Inbox', n: groups.inbox.length },
+    { key: 'upcoming', label: 'Upcoming', n: groups.upcoming.length },
+    { key: 'blocked', label: 'Pending', n: groups.blocked.length },
+    { key: 'done', label: 'Done', n: groups.done.length },
+  ];
 
   return (
     <PageTransition className="space-y-4">
@@ -80,6 +114,8 @@ export default function TasksPage() {
             {groups.total === 0 ? 'Nothing here yet' : left === 0 ? 'All clear for today' : `${left} left for today`}
           </p>
         </div>
+        <div className="flex items-center gap-2">
+        <LayoutToggle />
         <div className="relative">
           <button onClick={() => setMenu((v) => !v)} aria-label="More" className="flex h-11 w-11 items-center justify-center rounded-full border border-border">
             <MoreHorizontal className="h-5 w-5" />
@@ -107,6 +143,7 @@ export default function TasksPage() {
             </>
           )}
         </div>
+        </div>
       </div>
 
       <CalendarChips value={filter} onChange={setFilter} />
@@ -119,25 +156,53 @@ export default function TasksPage() {
         </div>
       )}
 
-      <Section title="Overdue" tone="red" tasks={groups.overdue} onOpen={open} />
-      <Section title="Today" tasks={groups.today} onOpen={open} />
-      <Section title="Inbox" tasks={groups.inbox} onOpen={open} />
-      <Section title="Upcoming" tasks={groups.upcoming} onOpen={open} />
-      <Section title="Blocked" tasks={groups.blocked} onOpen={open} />
+      {groups.total > 0 && (
+        <div role="tablist" aria-label="Jump to section" data-testid="section-tabs" className="sticky top-0 z-20 -mx-4 flex gap-1.5 overflow-x-auto bg-background/95 px-4 py-2 backdrop-blur [scrollbar-width:none]">
+          {tabs.map((t) => (
+            <button
+              key={t.key}
+              role="tab"
+              aria-selected={tab === t.key}
+              onClick={() => {
+                setTab(t.key);
+                if (t.key === 'done') setShowDone(true);
+              }}
+              className={cn(
+                'flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-semibold transition-colors',
+                tab === t.key ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-muted-foreground'
+              )}
+            >
+              {t.label}
+              <span className="font-mono text-[11px] opacity-80">{t.n}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
-      {groups.done.length > 0 && (
+      {show('overdue') && <Section title="Overdue" tone="red" tasks={groups.overdue} onOpen={open} boxes={boxes} />}
+      {show('today') && <Section title="Today" tasks={groups.today} onOpen={open} boxes={boxes} />}
+      {show('inbox') && <Section title="Inbox" tasks={groups.inbox} onOpen={open} boxes={boxes} />}
+      {show('upcoming') && <Section title="Upcoming" tasks={groups.upcoming} onOpen={open} boxes={boxes} />}
+      {show('blocked') && <Section title="Blocked" tasks={groups.blocked} onOpen={open} boxes={boxes} />}
+      {tab !== 'all' && tabs.find((t) => t.key === tab)!.n === 0 && (
+        <p className="rounded-2xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">Nothing in {tabs.find((t) => t.key === tab)!.label} 🎉</p>
+      )}
+
+      {(tab === 'all' || tab === 'done') && groups.done.length > 0 && (
         <section>
           <button onClick={() => setShowDone((v) => !v)} className="mb-2 flex min-h-[40px] items-center gap-2 px-1 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
             Done · {groups.done.length}
             <span className="font-medium normal-case tracking-normal">{showDone ? 'Hide' : 'Show'}</span>
           </button>
-          {showDone && (
+          {showDone && (boxes ? (
+            <CardGrid tasks={groups.done.slice(0, 30)} onOpen={open} />
+          ) : (
             <div className="space-y-2">
               {groups.done.slice(0, 30).map((t) => (
                 <TaskRow key={t.id} task={t} onOpen={open} withStatus />
               ))}
             </div>
-          )}
+          ))}
         </section>
       )}
 

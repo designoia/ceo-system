@@ -1,4 +1,5 @@
 'use client';
+import { useInboxCount } from '@/lib/hooks/useInboxCount';
 
 import React from 'react';
 import Link from 'next/link';
@@ -30,6 +31,7 @@ const NAV_ITEMS = [
 ];
 
 export function Sidebar() {
+  const inboxCount = useInboxCount();
   const pathname = usePathname();
   const { currentMonth, momentumStats } = useStore();
 
@@ -86,6 +88,9 @@ export function Sidebar() {
               )}
               <Icon className="h-4 w-4 relative z-10" />
               <span className="relative z-10">{item.label}</span>
+              {item.href === '/tasks' && inboxCount > 0 && (
+                <span data-testid="inbox-badge" className="relative z-10 ml-auto rounded-full bg-primary/15 px-2 py-0.5 font-mono text-[11px] font-bold text-primary">{inboxCount}</span>
+              )}
             </Link>
           );
         })}
