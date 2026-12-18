@@ -14,6 +14,7 @@ import { MorningPlanModal } from '@/components/dashboard/MorningPlanModal';
 import { EveningReflectionModal } from '@/components/dashboard/EveningReflectionModal';
 import { PlanTomorrowModal } from '@/components/schedule/PlanTomorrowModal';
 import { ScheduleReviewModal } from '@/components/schedule/ScheduleReviewModal';
+import { ForClaudeSections } from '@/components/for-claude/ForClaudeSections';
 import { PageTransition } from '@/components/motion/PageTransition';
 import { useStore } from '@/lib/store';
 import { Task } from '@/lib/types';
@@ -62,6 +63,8 @@ export default function HomePage() {
           </button>
         </div>
       </div>
+
+      <ForClaudeSections />
 
       <div className="hidden md:block">
         <CommandCenter onOpenTask={(t) => setOpenTask(t)} />
