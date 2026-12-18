@@ -1,4 +1,5 @@
 'use client';
+import { useInboxCount } from '@/lib/hooks/useInboxCount';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -23,6 +24,7 @@ const NAV_ITEMS_RIGHT = [
 export function MobileNav() {
   const pathname = usePathname();
   const { setQuickAddOpen } = useStore();
+  const inboxCount = useInboxCount();
   const [moreOpen, setMoreOpen] = useState(false);
   useCloseOnRouteChange(moreOpen, () => setMoreOpen(false));
 
@@ -45,8 +47,11 @@ export function MobileNav() {
             transition={DESIGNOIA_MOTION.navActive}
           />
         )}
-        <motion.div animate={{ scale: isActive ? 1.08 : 1 }} transition={{ duration: 0.18 }}>
+        <motion.div className="relative" animate={{ scale: isActive ? 1.08 : 1 }} transition={{ duration: 0.18 }}>
           <Icon className={cn('h-5 w-5', isActive && 'stroke-[2.5]')} />
+          {item.href === '/tasks' && inboxCount > 0 && (
+            <span data-testid="inbox-badge" className="absolute -right-2 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{inboxCount > 99 ? '99+' : inboxCount}</span>
+          )}
         </motion.div>
         <span>{item.label}</span>
       </Link>

@@ -6,12 +6,14 @@ import { TaskRow } from './TaskParts';
 import { Task } from '@/lib/types';
 import { useTopThree } from '@/lib/hooks/useTopThree';
 import { TodayTable } from './TodayTable';
+import { TodayBoxes } from './TodayBoxes';
+import { CardGrid } from './TaskCard';
 
 /**
  * Before noon: only your Top 3 for today, plus a count of everything else.
  * (Replaces the old "Morning Briefing" pop-up.)
  */
-export function MorningFocus({ onOpenTask, compact = false, showAll = false }: { onOpenTask: (t: Task) => void; compact?: boolean; showAll?: boolean }) {
+export function MorningFocus({ onOpenTask, compact = false, showAll = false, boxes = false }: { onOpenTask: (t: Task) => void; compact?: boolean; showAll?: boolean; boxes?: boolean }) {
   const { tops, others, fromFallback } = useTopThree();
   const [expanded, setExpanded] = useState(false);
 
@@ -27,11 +29,15 @@ export function MorningFocus({ onOpenTask, compact = false, showAll = false }: {
             Nothing planned for today yet. Add something in Quick Add, or pick tomorrow’s Top 3 in the Nightly Review.
           </p>
         ) : (
-          <div className="space-y-2">
-            {tops.map((t) => (
-              <TaskRow key={t.id} task={t} onOpen={onOpenTask} compact={compact} showCalendar={!compact} />
-            ))}
-          </div>
+          boxes ? (
+            <CardGrid tasks={tops} onOpen={onOpenTask} />
+          ) : (
+            <div className="space-y-2">
+              {tops.map((t) => (
+                <TaskRow key={t.id} task={t} onOpen={onOpenTask} compact={compact} showCalendar={!compact} />
+              ))}
+            </div>
+          )
         )}
         {fromFallback && tops.length > 0 && (
           <p className="mt-2 text-[11px] text-muted-foreground">You didn’t pick a Top 3 last night, so these are your highest-priority tasks.</p>
@@ -47,7 +53,7 @@ export function MorningFocus({ onOpenTask, compact = false, showAll = false }: {
           </div>
         )}
       </div>
-      {showAll && expanded && <TodayTable onOpenTask={onOpenTask} />}
+      {showAll && expanded && (boxes ? <TodayBoxes onOpenTask={onOpenTask} /> : <TodayTable onOpenTask={onOpenTask} />)}
     </section>
   );
 }

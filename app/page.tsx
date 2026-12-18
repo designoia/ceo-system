@@ -13,6 +13,9 @@ import { OverdueReviewModal } from '@/components/dashboard/OverdueReviewModal';
 import { MustWinCarryForwardModal } from '@/components/dashboard/MustWinCarryForwardModal';
 import { TodayIsDifferentModal } from '@/components/dashboard/TodayIsDifferentModal';
 import { QuickTimeAdjustModal } from '@/components/dashboard/QuickTimeAdjustModal';
+import { LayoutToggle } from '@/components/work/LayoutToggle';
+import { TodayBoxes } from '@/components/work/TodayBoxes';
+import { useLayoutMode } from '@/lib/hooks/useLayoutMode';
 import { PageTransition } from '@/components/motion/PageTransition';
 import { useStore } from '@/lib/store';
 import { useIsMorning } from '@/lib/hooks/useIsMorning';
@@ -23,6 +26,7 @@ export default function HomePage() {
   const { settings, tasks, setScheduleReviewOpen } = useStore();
   const [openTask, setOpenTask] = useState<Task | null>(null);
   const morning = useIsMorning();
+  const [layout] = useLayoutMode();
 
   const list = topLevel(tasks);
   const inboxCount = list.filter(isInbox).length;
@@ -41,6 +45,8 @@ export default function HomePage() {
           </h2>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+        <LayoutToggle />
         <button
           onClick={() => setScheduleReviewOpen(true)}
           className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-border px-3.5 text-[13px] font-semibold text-foreground hover:bg-secondary transition-colors"
@@ -48,12 +54,13 @@ export default function HomePage() {
           <Moon className="h-4 w-4" />
           <span>Nightly Review</span>
         </button>
+        </div>
       </div>
 
       {/* Inbox + overdue counts */}
       <div className="flex flex-wrap items-center gap-2" data-testid="home-counts">
         <Link
-          href="/tasks"
+          href="/tasks?section=inbox"
           className="flex min-h-[40px] items-center gap-1.5 rounded-full border border-border px-3.5 text-[13px] font-semibold"
         >
           <Inbox className="h-3.5 w-3.5 text-muted-foreground" />
@@ -70,7 +77,9 @@ export default function HomePage() {
       </div>
 
       {morning ? (
-        <MorningFocus onOpenTask={(t) => setOpenTask(t)} showAll />
+        <MorningFocus onOpenTask={(t) => setOpenTask(t)} showAll boxes={layout === 'boxes'} />
+      ) : layout === 'boxes' ? (
+        <TodayBoxes onOpenTask={(t) => setOpenTask(t)} />
       ) : (
         <>
           <div className="hidden md:block">

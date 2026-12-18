@@ -7,6 +7,7 @@ import { cn, getTodayDateString } from '@/lib/utils';
 import { useStore } from '@/lib/store';
 import { useCloseOnRouteChange } from '@/lib/hooks/useCloseOnRouteChange';
 import { statusForDate } from '@/lib/work';
+import { toastStore } from '@/lib/toast-store';
 
 /**
  * Quick add: type, press Enter, done. The task goes to the Inbox (no date) unless you
@@ -51,6 +52,7 @@ export function QuickAddModal() {
     if (!name) return;
     addTask({ title: name, businessCode: calendar, scheduledDate: date ?? undefined, status: statusForDate(date ?? undefined, today) });
     setQuickAddOpen(false);
+    toastStore.addToast({ type: 'SUCCESS', message: date ? 'Task added' : 'Added to Inbox', duration: 2500 });
   };
 
   const chip = (active: boolean) =>
