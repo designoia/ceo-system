@@ -8,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { TaskDelegation, TaskPriority } from '@/lib/types';
 import { QUADRANTS } from '@/lib/work';
 import { Checklist, tomorrowOf, useToday } from './TaskParts';
+import { GiveToClaude } from '@/components/for-claude/GiveToClaude';
 import { CalendarEntryInput, downloadIcs, googleCalendarUrl } from '@/lib/calendar-export';
 
 function Pill({ active, color, onClick, children }: { active: boolean; color?: string; onClick: () => void; children: React.ReactNode }) {
@@ -149,6 +150,8 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
                   )}
                 </div>
               </div>
+
+              <GiveToClaude title={task.title} notes={task.notes} />
 
               <div>
                 <Label>Calendar</Label>
