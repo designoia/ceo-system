@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, Suspense } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { 
   Download, 
@@ -42,20 +42,29 @@ function GoogleOAuthCallbackHandler({
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
+  // Latest callbacks live in refs so the effect runs once per redirect, not on every render.
+  const onConnectedRef = useRef(onConnected);
+  const onErrorRef = useRef(onError);
+  onConnectedRef.current = onConnected;
+  onErrorRef.current = onError;
+  const handled = useRef(false);
 
   useEffect(() => {
+    if (handled.current) return;
     const connected = searchParams.get('google_connected');
     const email = searchParams.get('google_email');
     const error = searchParams.get('error');
 
     if (connected === 'true' && email) {
-      onConnected(email);
-      router.replace('/settings');
+      handled.current = true;
+      onConnectedRef.current(email);
+      router.replace('/'); // success: straight to Home
     } else if (error) {
-      onError(error);
-      router.replace('/settings');
+      handled.current = true;
+      onErrorRef.current(error);
+      router.replace('/settings'); // failure: stay here and show the error
     }
-  }, [searchParams, onConnected, onError, router]);
+  }, [searchParams, router]);
 
   return null;
 }
