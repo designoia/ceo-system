@@ -21,6 +21,12 @@ export async function GET(request: NextRequest) {
   try {
     const tokens = await exchangeCodeForTokens(code);
     const profile = await fetchGoogleUserProfile(tokens.access_token);
+    const granted = (tokens as { scope?: string }).scope;
+    if (granted && !granted.includes('auth/spreadsheets')) {
+      return NextResponse.redirect(
+        new URL('/settings?error=' + encodeURIComponent('Google Sheets permission was not granted. Connect again and tick the Sheets box.'), request.url),
+      );
+    }
 
     // Persist tokens server-side so background sync (Vercel Cron) can run
     // without a browser session. Best-effort: if Supabase isn't configured,

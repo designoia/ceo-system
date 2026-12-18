@@ -31,6 +31,7 @@ function Card({ icon: Icon, title, count, tone, children }: { icon: React.Compon
 export function ForClaudeSections() {
   const [data, setData] = useState<{ needsApproval: Row[]; leftToDo: Row[] } | null>(null);
   const [error, setError] = useState('');
+  const [reconnect, setReconnect] = useState(false);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState<number | null>(null);
 
@@ -41,10 +42,12 @@ export function ForClaudeSections() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setData(null);
-        setError(json.needsReconnect ? 'Connect Google in Settings to see Claude’s sheet.' : json.error || 'Could not load the sheet');
+        setReconnect(!!json.needsReconnect);
+        setError(json.error || 'Could not load the sheet');
       } else {
         setData(json);
         setError('');
+        setReconnect(false);
       }
     } catch {
       setError('Could not load the sheet');
@@ -78,7 +81,11 @@ export function ForClaudeSections() {
     return (
       <div className="flex items-center justify-between gap-2 rounded-lg border border-border surface-1 p-3.5 text-[12px] text-muted-foreground">
         <span className="flex items-center gap-1.5"><Bot className="h-3.5 w-3.5" />{error}</span>
-        <button onClick={load} className="font-semibold text-primary">Retry</button>
+        {reconnect ? (
+          <a href="/api/integrations/google/connect?returnTo=/settings" className="shrink-0 font-semibold text-primary underline">Reconnect Google</a>
+        ) : (
+          <button onClick={load} className="shrink-0 font-semibold text-primary">Retry</button>
+        )}
       </div>
     );
   }

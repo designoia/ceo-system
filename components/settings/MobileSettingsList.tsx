@@ -72,7 +72,6 @@ export function MobileSettingsList() {
     googleConnection,
     isSyncingGoogle,
     syncGoogleNow,
-    connectGoogle,
     disconnectGoogle,
     setSyncLogViewerOpen,
     activityLogs,
@@ -129,7 +128,7 @@ export function MobileSettingsList() {
           icon={<User className="h-4 w-4" />}
           label="Google Account"
           value={isConnected ? googleConnection?.googleAccountEmail : 'Not connected'}
-          onClick={() => (isConnected ? disconnectGoogle() : connectGoogle())}
+          onClick={() => (isConnected ? disconnectGoogle() : (window.location.href = '/api/integrations/google/connect?returnTo=/settings'))}
         />
       </div>
 
