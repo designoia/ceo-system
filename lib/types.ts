@@ -91,6 +91,10 @@ export interface Task {
   previousStatus?: TaskStatus; // Preserved on completion for reliable restore
   priority: TaskPriority;
   isMustWin?: boolean;
+  /** One of the (max 3) Top tasks picked for the day this task is scheduled on. */
+  isTop?: boolean;
+  /** Set when the task was handed to a Claude via the For Claude sheet. */
+  givenToClaude?: string;
   estimatedMinutes: number;
   scheduledDate?: string;
   scheduledTime?: string; // '23:15'

@@ -7,6 +7,10 @@ import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { ArrowUpRight } from 'lucide-react';
 import { useTodayRows } from '@/lib/hooks/useTodayRows';
 import { useSync } from '@/lib/sync/SyncProvider';
+import { useIsMorning } from '@/lib/hooks/useIsMorning';
+import { MorningFocus } from './MorningFocus';
+import { useStore } from '@/lib/store';
+import { isInbox, topLevel } from '@/lib/work';
 import { QuickAddBar, TaskRow } from './TaskParts';
 import { TaskSheet } from './TaskSheet';
 
@@ -29,16 +33,19 @@ function SyncNote() {
   );
 }
 
-function AddBox({ today }: { today: string }) {
+function AddBox() {
   // The "Add task" shortcut opens /widget?add=1 so the keyboard is ready straight away.
   const params = useSearchParams();
-  return <QuickAddBar date={today} placeholder="Add a task for today…" autoFocus={params.get('add') === '1'} showOptions />;
+  return <QuickAddBar placeholder="Add to Inbox…" autoFocus={params.get('add') === '1'} showOptions />;
 }
 
 /** A compact "Today" screen: small enough for a pinned window or a home-screen shortcut. */
 export function WidgetToday() {
   const { rows, today, done, pending, todo } = useTodayRows();
   const [openId, setOpenId] = useState<string | null>(null);
+  const morning = useIsMorning();
+  const { tasks } = useStore();
+  const inbox = topLevel(tasks).filter(isInbox).length;
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col gap-4 px-4 pb-8 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -53,20 +60,25 @@ export function WidgetToday() {
       </header>
 
       <p className="-mt-2 text-sm font-semibold">
+        <span className="font-normal text-muted-foreground">Inbox {inbox} · </span>
         {rows.length === 0 ? 'Nothing planned yet' : todo === 0 ? 'All clear 🎉' : `${todo} to do`}
         {pending > 0 && <span className="font-normal text-muted-foreground"> · {pending} pending</span>}
         {done > 0 && <span className="font-normal text-muted-foreground"> · {done} done</span>}
       </p>
 
       <Suspense fallback={<div className="min-h-[50px]" />}>
-        <AddBox today={today} />
+        <AddBox />
       </Suspense>
 
-      <div className="space-y-2">
-        {rows.map((t) => (
-          <TaskRow key={t.id} task={t} onOpen={(x) => setOpenId(x.id)} />
-        ))}
-      </div>
+      {morning ? (
+        <MorningFocus onOpenTask={(x) => setOpenId(x.id)} compact />
+      ) : (
+        <div className="space-y-2">
+          {rows.map((t) => (
+            <TaskRow key={t.id} task={t} onOpen={(x) => setOpenId(x.id)} />
+          ))}
+        </div>
+      )}
 
       <footer className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-4 text-xs text-muted-foreground">
         <SyncNote />

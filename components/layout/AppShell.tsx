@@ -15,6 +15,8 @@ import { MustWinCarryForwardModal } from '@/components/dashboard/MustWinCarryFor
 import { MilestoneCelebration } from '@/components/feedback/MilestoneCelebration';
 import { ToastContainer } from '@/components/motion/ToastContainer';
 import { ConnectionBanner } from '@/components/motion/ConnectionBanner';
+import { NightlyReview } from '@/components/review/NightlyReview';
+import { SyncBanner } from '@/components/layout/SyncBanner';
 import { ScheduleTaskModal } from '@/components/schedule/ScheduleTaskModal';
 import { ConflictResolutionModal } from '@/components/integrations/ConflictResolutionModal';
 import { SyncLogViewerModal } from '@/components/integrations/SyncLogViewerModal';
@@ -29,6 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (pathname?.startsWith('/widget')) {
     return (
       <>
+        <SyncBanner />
         <ClientOnly>{children}</ClientOnly>
         <MilestoneCelebration />
         <ToastContainer />
@@ -45,6 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main Application Column */}
         <div className="flex flex-1 flex-col overflow-x-hidden pb-20 md:pb-6">
           <Header />
+          <SyncBanner />
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
             <ClientOnly>{children}</ClientOnly>
           </main>
@@ -57,6 +61,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Global Modals & Notifications */}
       <FocusModeModal />
       <QuickAddModal />
+      <NightlyReview />
       <CommandPalette />
       <WelcomeBackModal />
       <OverdueReviewModal />

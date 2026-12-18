@@ -32,4 +32,12 @@ export function statusForDate(date: string | undefined, today: string): TaskStat
 /** The day a task shows on in the calendar. */
 export const taskDay = (t: Task) => t.scheduledDate || t.dueDate || undefined;
 
+/** An Inbox item: captured, no day chosen yet. */
+export const isInbox = (t: Task) => !t.isDeleted && !t.parentTaskId && t.status === 'INBOX' && !t.scheduledDate;
+
+/** Late and not finished — these live in the Nightly Review, not on Today. */
+export const isOverdue = (t: Task) => !t.isDeleted && !t.parentTaskId && t.status === 'OVERDUE';
+
+export const MAX_TOP = 3;
+
 export const topLevel = (tasks: Task[]) => tasks.filter((t) => !t.isDeleted && !t.parentTaskId);

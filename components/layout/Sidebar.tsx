@@ -9,7 +9,6 @@ import {
   Target, 
   FolderKanban, 
   CheckSquare, 
-  Clock, 
   BarChart3, 
   Settings,
   Sparkles,
@@ -25,7 +24,7 @@ const NAV_ITEMS = [
   { href: '/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/goals', label: 'Goals', icon: Target },
   { href: '/projects', label: 'Projects', icon: FolderKanban },
-  { href: '/schedule', label: 'Schedule', icon: Clock },
+  { href: '/claude', label: 'With Claude', icon: Bot },
   { href: '/reviews', label: 'Reviews', icon: BarChart3 },
   { href: '/ai', label: 'AI Command Center', icon: Bot },
 ];
