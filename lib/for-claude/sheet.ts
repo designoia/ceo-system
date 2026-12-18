@@ -92,8 +92,51 @@ export async function readTab(token: string) {
   return { rows, cols, headerCount: headers.length };
 }
 
+export type SheetsErrorCode = 'reconnect' | 'api_disabled' | 'no_access' | 'error';
+
+/** Turn a Sheets API failure into an honest message. Only a real auth/scope problem asks to reconnect. */
 export function errorResponse(err: unknown) {
   const e = err as { status?: number; message?: string };
-  const status = e.status === 401 || e.status === 403 ? 401 : 500;
-  return NextResponse.json({ error: e.message || 'Something went wrong', needsReconnect: status === 401 }, { status });
+  const msg = e.message || 'Something went wrong';
+  const lower = msg.toLowerCase();
+  let code: SheetsErrorCode = 'error';
+  let status = 500;
+  let message = msg;
+  if (e.status === 401 || lower.includes('insufficient authentication scopes') || lower.includes('scope')) {
+    code = 'reconnect'; status = 401;
+    message = 'Google needs to be reconnected so it can use Google Sheets.';
+  } else if (lower.includes('has not been used') || lower.includes('is disabled') || lower.includes('api has not')) {
+    code = 'api_disabled'; status = 503;
+    message = 'The Google Sheets API is not enabled in the Google Cloud project. Enable it, then try again.';
+  } else if (e.status === 403 || e.status === 404) {
+    code = 'no_access'; status = 403;
+    message = 'The signed-in Google account cannot open the "For Claude" sheet. Sign in with the account that owns it.';
+  }
+  return NextResponse.json({ error: message, code, needsReconnect: code === 'reconnect', detail: msg }, { status });
+}
+
+/**
+ * Run a Sheets call with the signed-in user's token. If the token was rejected (expired/revoked),
+ * refresh it once from the refresh cookie and retry.
+ */
+export async function runSheets<T>(req: NextRequest, fn: (token: string) => Promise<T>, ok: (v: T) => NextResponse) {
+  try {
+    const auth = await getToken(req);
+    if (!auth) {
+      return NextResponse.json({ error: 'Google is not connected on this device.', code: 'reconnect', needsReconnect: true }, { status: 401 });
+    }
+    try {
+      return withCookie(ok(await fn(auth.token)), auth.refreshed);
+    } catch (err) {
+      const refresh = req.cookies.get('ceo_google_refresh_token')?.value;
+      if ((err as { status?: number }).status === 401 && refresh && !auth.refreshed) {
+        const t = await refreshAccessToken(refresh);
+        const fresh = { token: t.access_token, maxAge: t.expires_in || 3600 };
+        return withCookie(ok(await fn(fresh.token)), fresh);
+      }
+      throw err;
+    }
+  } catch (err) {
+    return errorResponse(err);
+  }
 }

@@ -11,10 +11,12 @@ export function GiveToClaude({ title, notes }: { title: string; notes?: string }
   const [choosing, setChoosing] = useState(false);
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
   const [msg, setMsg] = useState('');
+  const [reconnect, setReconnect] = useState(false);
 
   const send = async (claude: string) => {
     setState('sending');
     setMsg('');
+    setReconnect(false);
     try {
       const date = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
       const res = await fetch('/api/for-claude', {
@@ -25,9 +27,8 @@ export function GiveToClaude({ title, notes }: { title: string; notes?: string }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setState('error');
-        setMsg(data.needsReconnect
-          ? 'Google sign-in needed — reconnect Google in Settings (it now also asks for Sheets access).'
-          : data.error || 'Could not add to the sheet');
+        setReconnect(!!data.needsReconnect);
+        setMsg(data.error || 'Could not add to the sheet');
         return;
       }
       setState('done');
@@ -67,6 +68,11 @@ export function GiveToClaude({ title, notes }: { title: string; notes?: string }
         </div>
       )}
       {msg && <p className={cn('mt-1 text-[12px]', state === 'error' ? 'text-red-500' : 'text-emerald-500')}>{msg}</p>}
+      {reconnect && (
+        <a href="/api/integrations/google/connect?returnTo=/settings" className="mt-1 inline-flex min-h-[40px] items-center text-[13px] font-semibold text-primary underline">
+          Reconnect Google
+        </a>
+      )}
     </div>
   );
 }
