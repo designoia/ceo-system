@@ -159,7 +159,7 @@ export default function ReviewsPage() {
                 Must-Wins Done
               </span>
               <div className="text-xl font-extrabold text-primary mt-1">
-                {meaningfulDaysThisWeek}
+                {mustWinsCompletedCount}
               </div>
             </div>
 
@@ -192,7 +192,7 @@ export default function ReviewsPage() {
                 STRATEGIC ALIGNMENT
               </div>
               <h3 className="text-base font-bold text-foreground">
-                Next Week Planning ({currentMonth?.focusTitle})
+                Next Week Planning{currentMonth?.focusTitle ? ` (${currentMonth.focusTitle})` : ''}
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Keep next week's plan laser-focused on 3–7 core tasks.
@@ -264,14 +264,14 @@ export default function ReviewsPage() {
           <div className="rounded-3xl border border-border bg-card/60 p-6 space-y-4">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                MONTH CLOSEOUT • {currentMonth?.yearMonth}
+                MONTH CLOSEOUT{currentMonth?.yearMonth ? ` • ${currentMonth.yearMonth}` : ''}
               </span>
-              <h3 className="text-lg font-bold text-foreground mt-0.5">
-                {currentMonth?.focusTitle}
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Target Outcome: {currentMonth?.targetOutcome}
-              </p>
+              {currentMonth?.focusTitle && (
+                <h3 className="text-lg font-bold text-foreground mt-0.5">{currentMonth.focusTitle}</h3>
+              )}
+              {currentMonth?.targetOutcome && (
+                <p className="text-xs text-muted-foreground">Target Outcome: {currentMonth.targetOutcome}</p>
+              )}
             </div>
 
             <form onSubmit={handleSaveMonthly} className="space-y-4 text-xs">

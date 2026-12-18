@@ -205,7 +205,7 @@ export function QuickAddBar({
   const day = dateOverride ?? date;
   const biz = businesses.find((b) => b.code === calendar);
   const customised = calOverride !== null || dateOverride !== null;
-  const dayText = !day ? 'No date' : day === today ? 'Today' : day === tomorrowOf(today) ? 'Tomorrow' : format(parseISO(day), 'd MMM');
+  const dayText = !day ? 'Inbox' : day === today ? 'Today' : day === tomorrowOf(today) ? 'Tomorrow' : format(parseISO(day), 'd MMM');
 
   const submit = () => {
     if (!title.trim()) return;

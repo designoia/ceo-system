@@ -13,6 +13,7 @@ export async function GET(req: NextRequest) {
       NextResponse.json({
         needsApproval: rows.filter((r) => isYes(r.approvalNeeded) && !r.decision),
         leftToDo: rows.filter((r) => r.status.toLowerCase() !== 'done'),
+        all: rows,
       }),
   );
 }

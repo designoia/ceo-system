@@ -1085,6 +1085,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(interval);
   }, [isLoaded]);
 
+  // When a task's planned day arrives, it moves onto Today (e.g. last night's Top 3 show up in the
+  // morning). Uses the app's timezone, runs on load and every minute.
+  useEffect(() => {
+    if (!isLoaded || typeof window === 'undefined') return;
+    const tz = settings.timezone || 'Asia/Kolkata';
+    const promote = () => {
+      const today = getTodayDateString(tz);
+      setTasks(prev => {
+        let changed = false;
+        const now = new Date().toISOString();
+        const next = prev.map(t => {
+          if (t.isDeleted || t.parentTaskId || t.scheduledDate !== today) return t;
+          if (t.status !== 'NEXT' && t.status !== 'THIS_WEEK') return t;
+          changed = true;
+          return { ...t, previousStatus: t.status, status: 'TODAY' as TaskStatus, lastStatusChangeAt: now, updatedAt: now };
+        });
+        return changed ? next : prev;
+      });
+    };
+    promote();
+    const interval = setInterval(promote, 60000);
+    return () => clearInterval(interval);
+  }, [isLoaded, settings.timezone]);
+
   const addTask = useCallback((taskData: Partial<Task> & { title: string }) => {
     const count = tasks.length + 1;
     const newTask: Task = {
@@ -1096,6 +1120,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       status: taskData.status || 'TODAY',
       estimatedMinutes: taskData.estimatedMinutes || 45,
       isMustWin: taskData.isMustWin || false,
+      isTop: taskData.isTop,
+      givenToClaude: taskData.givenToClaude,
       projectId: taskData.projectId,
       parentTaskId: taskData.parentTaskId,
       scheduledDate: taskData.scheduledDate,
@@ -2169,7 +2195,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const totalPlanned = weekEntries.reduce((acc, e) => acc + (e.plannedDurationMinutes || 0), 0);
     const totalActual = weekEntries.reduce((acc, e) => acc + (e.actualDurationMinutes || e.plannedDurationMinutes || 0), 0);
     const diff = Math.abs(totalPlanned - totalActual);
-    const accuracy = totalPlanned > 0 ? Math.round(Math.max(0, Math.min(100, (1 - diff / totalPlanned) * 100))) : 92;
+    const accuracy = totalPlanned > 0 ? Math.round(Math.max(0, Math.min(100, (1 - diff / totalPlanned) * 100))) : 0;
 
     let bizMins = 0;
     let schoolMins = 0;
@@ -2192,7 +2218,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       planningAccuracyPercent: accuracy,
       totalPlannedMinutes: totalPlanned,
       totalActualMinutes: totalActual,
-      averageDelayMinutes: 12,
+      averageDelayMinutes: 0,
       completedMustWinsCount: completedMWs,
       topDifferenceReason: 'MEETING_DELAY',
       businessActualMinutes: bizMins,

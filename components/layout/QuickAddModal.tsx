@@ -9,22 +9,23 @@ import { useCloseOnRouteChange } from '@/lib/hooks/useCloseOnRouteChange';
 import { statusForDate } from '@/lib/work';
 
 /**
- * Quick add: type, press Enter, done. The task is added to ONE day —
- * today, or the day picked in the Calendar — and can be moved later.
+ * Quick add: type, press Enter, done. The task goes to the Inbox (no date) unless you
+ * choose a day here, or opened this from a day in the Calendar.
  */
 export function QuickAddModal() {
   const { isQuickAddOpen, setQuickAddOpen, addTask, businesses, settings, quickAddDate } = useStore();
   useCloseOnRouteChange(isQuickAddOpen, () => setQuickAddOpen(false));
   const today = getTodayDateString(settings.timezone || 'Asia/Kolkata');
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState(today);
+  // null = no day: the item goes to the Inbox. A day is only set if you choose one.
+  const [date, setDate] = useState<string | null>(null);
   const [calendar, setCalendar] = useState('');
   const [details, setDetails] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isQuickAddOpen) {
-      setDate(quickAddDate ?? today);
+      setDate(quickAddDate ?? null);
       setTimeout(() => inputRef.current?.focus(), 50);
       return;
     }
@@ -43,12 +44,12 @@ export function QuickAddModal() {
   if (!isQuickAddOpen) return null;
 
   const tomorrow = format(addDays(parseISO(today), 1), 'yyyy-MM-dd');
-  const dayLabel = date === today ? 'Today' : date === tomorrow ? 'Tomorrow' : format(parseISO(date), 'EEE d MMM');
+  const dayLabel = !date ? 'Inbox' : date === today ? 'Today' : date === tomorrow ? 'Tomorrow' : format(parseISO(date), 'EEE d MMM');
 
   const submit = () => {
     const name = title.trim();
     if (!name) return;
-    addTask({ title: name, businessCode: calendar, scheduledDate: date, status: statusForDate(date, today) });
+    addTask({ title: name, businessCode: calendar, scheduledDate: date ?? undefined, status: statusForDate(date ?? undefined, today) });
     setQuickAddOpen(false);
   };
 
@@ -65,7 +66,7 @@ export function QuickAddModal() {
       >
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-bold">
-            New task <span className="font-medium text-muted-foreground">· for {dayLabel}</span>
+            New task <span className="font-medium text-muted-foreground">· {date ? `for ${dayLabel}` : 'to Inbox'}</span>
           </h2>
           <button onClick={() => setQuickAddOpen(false)} aria-label="Close" className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
             <X className="h-4 w-4" />
@@ -84,15 +85,16 @@ export function QuickAddModal() {
 
         <button onClick={() => setDetails((v) => !v)} className="mt-2 flex min-h-[40px] items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
           <ChevronDown className={cn('h-4 w-4 transition-transform', details && 'rotate-180')} />
-          Change day or calendar <span className="text-xs">(optional)</span>
+          Pick a day or calendar <span className="text-xs">(optional)</span>
         </button>
 
         {details && (
           <div className="mb-1 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
+              <button onClick={() => setDate(null)} className={chip(!date)} style={!date ? { background: 'hsl(var(--primary))', borderColor: 'hsl(var(--primary))' } : undefined}>Inbox</button>
               <button onClick={() => setDate(today)} className={chip(date === today)} style={date === today ? { background: 'hsl(var(--primary))', borderColor: 'hsl(var(--primary))' } : undefined}>Today</button>
               <button onClick={() => setDate(tomorrow)} className={chip(date === tomorrow)} style={date === tomorrow ? { background: 'hsl(var(--primary))', borderColor: 'hsl(var(--primary))' } : undefined}>Tomorrow</button>
-              <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} aria-label="Pick a day" className="min-h-[40px] rounded-full border border-border bg-transparent px-3 text-base" />
+              <input type="date" value={date ?? ''} onChange={(e) => setDate(e.target.value || null)} aria-label="Pick a day" className="min-h-[40px] rounded-full border border-border bg-transparent px-3 text-base" />
             </div>
             {businesses.length > 0 && (
               <div className="flex flex-wrap gap-2">

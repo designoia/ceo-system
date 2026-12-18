@@ -1,28 +1,32 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Moon, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { Inbox, Moon } from 'lucide-react';
 import { getGreeting, getFormattedDate } from '@/lib/utils';
 import { CommandCenter } from '@/components/dashboard/CommandCenter';
 import { MobileCeoHome } from '@/components/dashboard/MobileCeoHome';
 import { TaskSheet } from '@/components/work/TaskSheet';
+import { MorningFocus } from '@/components/work/MorningFocus';
+import { ForClaudeSections } from '@/components/for-claude/ForClaudeSections';
 import { OverdueReviewModal } from '@/components/dashboard/OverdueReviewModal';
 import { MustWinCarryForwardModal } from '@/components/dashboard/MustWinCarryForwardModal';
 import { TodayIsDifferentModal } from '@/components/dashboard/TodayIsDifferentModal';
 import { QuickTimeAdjustModal } from '@/components/dashboard/QuickTimeAdjustModal';
-import { MorningPlanModal } from '@/components/dashboard/MorningPlanModal';
-import { EveningReflectionModal } from '@/components/dashboard/EveningReflectionModal';
-import { PlanTomorrowModal } from '@/components/schedule/PlanTomorrowModal';
-import { ScheduleReviewModal } from '@/components/schedule/ScheduleReviewModal';
-import { ForClaudeSections } from '@/components/for-claude/ForClaudeSections';
 import { PageTransition } from '@/components/motion/PageTransition';
 import { useStore } from '@/lib/store';
+import { useIsMorning } from '@/lib/hooks/useIsMorning';
 import { Task } from '@/lib/types';
+import { isInbox, isOverdue, topLevel } from '@/lib/work';
 
 export default function HomePage() {
-  const { settings, setMorningPlanOpen, setPlanTomorrowOpen, setScheduleReviewOpen } = useStore();
-  const [isEveningCheckinOpen, setIsEveningCheckinOpen] = useState(false);
+  const { settings, tasks, setScheduleReviewOpen } = useStore();
   const [openTask, setOpenTask] = useState<Task | null>(null);
+  const morning = useIsMorning();
+
+  const list = topLevel(tasks);
+  const inboxCount = list.filter(isInbox).length;
+  const overdueCount = list.filter(isOverdue).length;
 
   return (
     <PageTransition className="space-y-5">
@@ -37,54 +41,53 @@ export default function HomePage() {
           </h2>
         </div>
 
-        <div className="hidden md:flex flex-wrap items-center gap-1.5">
-          <button
-            onClick={() => setMorningPlanOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Morning Briefing</span>
-          </button>
+        <button
+          onClick={() => setScheduleReviewOpen(true)}
+          className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border border-border px-3.5 text-[13px] font-semibold text-foreground hover:bg-secondary transition-colors"
+        >
+          <Moon className="h-4 w-4" />
+          <span>Nightly Review</span>
+        </button>
+      </div>
 
-          <button
-            onClick={() => setPlanTomorrowOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Plan Tomorrow</span>
-          </button>
-
+      {/* Inbox + overdue counts */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="home-counts">
+        <Link
+          href="/tasks"
+          className="flex min-h-[40px] items-center gap-1.5 rounded-full border border-border px-3.5 text-[13px] font-semibold"
+        >
+          <Inbox className="h-3.5 w-3.5 text-muted-foreground" />
+          Inbox <span className="font-mono">{inboxCount}</span>
+        </Link>
+        {overdueCount > 0 && (
           <button
             onClick={() => setScheduleReviewOpen(true)}
-            className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+            className="flex min-h-[40px] items-center rounded-full border border-red-500/30 px-3.5 text-[13px] font-semibold text-red-400"
           >
-            <Moon className="h-3.5 w-3.5" />
-            <span>Day Review</span>
+            {overdueCount} overdue
           </button>
-        </div>
+        )}
       </div>
+
+      {morning ? (
+        <MorningFocus onOpenTask={(t) => setOpenTask(t)} showAll />
+      ) : (
+        <>
+          <div className="hidden md:block">
+            <CommandCenter onOpenTask={(t) => setOpenTask(t)} />
+          </div>
+          <div className="md:hidden">
+            <MobileCeoHome onOpenTask={(t) => setOpenTask(t)} />
+          </div>
+        </>
+      )}
 
       <ForClaudeSections />
 
-      <div className="hidden md:block">
-        <CommandCenter onOpenTask={(t) => setOpenTask(t)} />
-      </div>
-      <div className="md:hidden">
-        <MobileCeoHome onOpenTask={(t) => setOpenTask(t)} />
-      </div>
-
       <TaskSheet taskId={openTask?.id ?? null} onClose={() => setOpenTask(null)} />
 
-      {/* Planning & Execution Modals */}
       <TodayIsDifferentModal />
       <QuickTimeAdjustModal />
-      <MorningPlanModal />
-      <EveningReflectionModal
-        isOpen={isEveningCheckinOpen}
-        onClose={() => setIsEveningCheckinOpen(false)}
-      />
-      <PlanTomorrowModal />
-      <ScheduleReviewModal />
       <OverdueReviewModal />
       <MustWinCarryForwardModal />
     </PageTransition>

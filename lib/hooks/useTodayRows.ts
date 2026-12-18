@@ -5,9 +5,9 @@ import { Task } from '@/lib/types';
 import { topLevel } from '@/lib/work';
 import { useToday } from './useToday';
 
-const ORDER: Record<string, number> = { OVERDUE: 0, TODAY: 1, BLOCKED: 2, DONE: 3 };
+const ORDER: Record<string, number> = { TODAY: 1, BLOCKED: 2, DONE: 3 };
 
-/** Everything that belongs on "today": late tasks, today's, pending ones, and what was finished today. */
+/** What belongs on "today": today's tasks, pending ones, and what was finished today. Overdue tasks are handled in the Nightly Review. */
 export function useTodayRows() {
   const { tasks, settings } = useStore();
   const today = useToday();
@@ -19,8 +19,7 @@ export function useTodayRows() {
     .filter(
       (t) =>
         t.status === 'TODAY' ||
-        t.status === 'OVERDUE' ||
-        (t.status === 'BLOCKED' && (t.scheduledDate ?? today) <= today) ||
+        (t.status === 'BLOCKED' && !t.givenToClaude && (t.scheduledDate ?? today) <= today) ||
         (t.status === 'DONE' && doneToday(t))
     )
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || (a.scheduledDate ?? '').localeCompare(b.scheduledDate ?? ''));

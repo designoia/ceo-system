@@ -110,12 +110,12 @@ export default function TasksPage() {
       </div>
 
       <CalendarChips value={filter} onChange={setFilter} />
-      <QuickAddBar date={today} businessCode={filter === 'ALL' ? '' : filter} placeholder="Add a task for today — press Enter" showOptions />
+      <QuickAddBar businessCode={filter === 'ALL' ? '' : filter} placeholder="Add to Inbox — press Enter" showOptions />
 
       {groups.total === 0 && (
         <div className="rounded-2xl border border-dashed border-border px-6 py-12 text-center">
           <p className="text-[15px] font-semibold">Start by typing a task above.</p>
-          <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">New tasks are added to <b>today</b>. Open one to change its day, or drag it to another day in Calendar.</p>
+          <p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">New tasks land in your <b>Inbox</b>. Pick their day in the Nightly Review, or open one to choose a day.</p>
         </div>
       )}
 
