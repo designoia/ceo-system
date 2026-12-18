@@ -1,5 +1,7 @@
 'use client';
 import { useInboxCount } from '@/lib/hooks/useInboxCount';
+import { useApprovalsCount } from '@/lib/for-claude/useApprovals';
+import { useTrackerBadge } from '@/lib/tracker/useTracker';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -25,6 +27,7 @@ export function MobileNav() {
   const pathname = usePathname();
   const { setQuickAddOpen } = useStore();
   const inboxCount = useInboxCount();
+  const moreCount = useApprovalsCount() + useTrackerBadge();
   const [moreOpen, setMoreOpen] = useState(false);
   useCloseOnRouteChange(moreOpen, () => setMoreOpen(false));
 
@@ -82,7 +85,10 @@ export function MobileNav() {
             moreOpen ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
           )}
         >
-          <MoreHorizontal className="h-5 w-5" />
+          <span className="relative">
+            <MoreHorizontal className="h-5 w-5" />
+            {moreCount > 0 && <span data-testid="more-dot" className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{moreCount > 99 ? '99+' : moreCount}</span>}
+          </span>
           <span>More</span>
         </button>
       </nav>

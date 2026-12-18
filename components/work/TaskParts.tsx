@@ -8,6 +8,7 @@ import { useStore } from '@/lib/store';
 import { Task } from '@/lib/types';
 import { NO_CAL_COLOR, statusForDate, taskDay } from '@/lib/work';
 import { useToday } from '@/lib/hooks/useToday';
+import { useToggleRepeatDay } from '@/lib/hooks/useRepeat';
 import { StatusSelect } from './StatusSelect';
 
 export function useCalendarColor() {
@@ -45,7 +46,10 @@ export function CheckBox({ checked, onToggle, color = '#6366f1', label }: { chec
 /** Tick / untick a task. Top-level tasks go through the full completion flow (logs, momentum). */
 export function useToggleTask() {
   const { completeTask, undoTaskCompletion, updateTask } = useStore();
+  const toggleDay = useToggleRepeatDay();
+  const today = useToday();
   return (t: Task) => {
+    if (t.repeat) return toggleDay(t.id, today); // repeating: tick only today's cell
     if (t.status === 'DONE') return undoTaskCompletion(t.id);
     if (t.parentTaskId) return updateTask(t.id, { status: 'DONE', completedAt: new Date().toISOString() });
     completeTask(t.id, t.estimatedMinutes);

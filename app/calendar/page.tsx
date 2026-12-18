@@ -12,6 +12,7 @@ import { MatrixView } from '@/components/work/MatrixView';
 import { MonthView } from '@/components/work/MonthView';
 import { DayScheduleView } from '@/components/schedule/DayScheduleView';
 import { topLevel } from '@/lib/work';
+import { LayoutToggle } from '@/components/work/LayoutToggle';
 
 const VIEWS = [
   { id: 'month', label: 'Calendar' },
@@ -33,11 +34,12 @@ export default function CalendarPage() {
     if (v === 'day' || v === 'board' || v === 'matrix') setView(v);
   }, []);
 
-  const list = useMemo(() => topLevel(tasks).filter((t) => filter === 'ALL' || t.businessCode === filter), [tasks, filter]);
+  const list = useMemo(() => topLevel(tasks).filter((t) => !t.repeat).filter((t) => filter === 'ALL' || t.businessCode === filter), [tasks, filter]);
 
   return (
     <PageTransition className="space-y-4">
-      <div>
+      <div className="flex items-start justify-between gap-3">
+        <div>
         <h1 className="text-2xl font-bold tracking-tight">Calendar</h1>
         <p className="text-sm text-muted-foreground">
           {view === 'month' && 'Drag a task to another day to move it.'}
@@ -45,6 +47,8 @@ export default function CalendarPage() {
           {view === 'board' && 'Drag a task across stages as work moves along.'}
           {view === 'matrix' && 'Decide what to do, schedule, delegate or drop.'}
         </p>
+        </div>
+        <LayoutToggle />
       </div>
 
       <CalendarChips value={filter} onChange={setFilter} />

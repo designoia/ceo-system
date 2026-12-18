@@ -43,8 +43,8 @@ export function withCookie(res: NextResponse, refreshed?: { token: string; maxAg
   return res;
 }
 
-export async function sheetsFetch(token: string, path: string, init?: RequestInit) {
-  const r = await fetch(`${API}/${SHEET_ID}${path}`, {
+export async function sheetsFetch(token: string, path: string, init?: RequestInit, sheetId: string = SHEET_ID) {
+  const r = await fetch(`${API}/${sheetId}${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init?.headers || {}) },
   });
@@ -110,7 +110,7 @@ export function errorResponse(err: unknown) {
     message = 'The Google Sheets API is not enabled in the Google Cloud project. Enable it, then try again.';
   } else if (e.status === 403 || e.status === 404) {
     code = 'no_access'; status = 403;
-    message = 'The signed-in Google account cannot open the "For Claude" sheet. Sign in with the account that owns it.';
+    message = 'The signed-in Google account cannot open this Google Sheet. Sign in with the account that has access to it.';
   }
   return NextResponse.json({ error: message, code, needsReconnect: code === 'reconnect', detail: msg }, { status });
 }

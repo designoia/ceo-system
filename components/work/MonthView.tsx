@@ -9,6 +9,8 @@ import { Task } from '@/lib/types';
 import { taskDay } from '@/lib/work';
 import { DndArea, Draggable, DropZone } from './dnd';
 import { Sheet } from './ui';
+import { useLayoutMode } from '@/lib/hooks/useLayoutMode';
+import { TaskCard } from './TaskCard';
 import { CheckBox, QuickAddBar, TaskRow, useCalendarColor, useToday, useToggleTask } from './TaskParts';
 
 const ymd = (d: Date) => format(d, 'yyyy-MM-dd');
@@ -66,6 +68,8 @@ export function MonthView({ tasks, filter, onOpen }: { tasks: Task[]; filter: st
   }, [shown]);
   const unscheduled = useMemo(() => shown.filter((t) => !taskDay(t) && t.status !== 'DONE'), [shown]);
   const selectedTasks = byDay.get(selected) ?? [];
+  const [layout] = useLayoutMode();
+  const boxes = layout === 'boxes';
 
   const onDrop = (taskId: string, overId: string) => {
     if (overId.startsWith('day:')) {
@@ -79,16 +83,11 @@ export function MonthView({ tasks, filter, onOpen }: { tasks: Task[]; filter: st
     <section>
       <h3 className="mb-1 px-1 text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Unscheduled · {unscheduled.length}</h3>
       <p className="mb-2 px-1 text-xs text-muted-foreground">{wide ? 'Drag onto a day to plan it.' : 'Open a task to give it a day.'}</p>
-      <div className="space-y-2">
-        {unscheduled.map((t) => (
-          wide ? (
-            <Draggable key={t.id} id={t.id}>
-              <TaskRow task={t} onOpen={(x) => onOpen(x.id)} compact />
-            </Draggable>
-          ) : (
-            <TaskRow key={t.id} task={t} onOpen={(x) => onOpen(x.id)} compact />
-          )
-        ))}
+      <div className={boxes ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2' : 'space-y-2'}>
+        {unscheduled.map((t) => {
+          const el = boxes ? <TaskCard task={t} onOpen={(x) => onOpen(x.id)} /> : <TaskRow task={t} onOpen={(x) => onOpen(x.id)} compact />;
+          return wide ? <Draggable key={t.id} id={t.id}>{el}</Draggable> : <React.Fragment key={t.id}>{el}</React.Fragment>;
+        })}
       </div>
     </section>
   );
@@ -101,15 +100,12 @@ export function MonthView({ tasks, filter, onOpen }: { tasks: Task[]; filter: st
       </h3>
       <div className="space-y-2">
         {selectedTasks.length === 0 && <p className="px-1 py-2 text-sm text-muted-foreground">Nothing on this day yet.</p>}
-        {selectedTasks.map((t) =>
-          wide ? (
-            <Draggable key={t.id} id={t.id}>
-              <TaskRow task={t} onOpen={(x) => onOpen(x.id)} expandable />
-            </Draggable>
-          ) : (
-            <TaskRow key={t.id} task={t} onOpen={(x) => onOpen(x.id)} expandable />
-          )
-        )}
+        <div className={boxes ? 'grid grid-cols-1 gap-2.5 sm:grid-cols-2' : 'space-y-2'}>
+          {selectedTasks.map((t) => {
+            const el = boxes ? <TaskCard task={t} onOpen={(x) => onOpen(x.id)} /> : <TaskRow task={t} onOpen={(x) => onOpen(x.id)} expandable />;
+            return wide ? <Draggable key={t.id} id={t.id}>{el}</Draggable> : <React.Fragment key={t.id}>{el}</React.Fragment>;
+          })}
+        </div>
         <QuickAddBar date={selected} businessCode={filter === 'ALL' ? '' : filter} placeholder={`Add to ${format(parseISO(selected), 'd MMM')}…`} />
       </div>
     </div>
