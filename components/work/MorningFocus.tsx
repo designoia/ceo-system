@@ -7,7 +7,7 @@ import { Task } from '@/lib/types';
 import { useTopThree } from '@/lib/hooks/useTopThree';
 import { TodayTable } from './TodayTable';
 import { TodayBoxes } from './TodayBoxes';
-import { CardGrid } from './TaskCard';
+import { ReorderTop } from './ReorderTop';
 
 /**
  * Before noon: only your Top 3 for today, plus a count of everything else.
@@ -29,15 +29,7 @@ export function MorningFocus({ onOpenTask, compact = false, showAll = false, box
             Nothing planned for today yet. Add something in Quick Add, or pick tomorrow’s Top 3 in the Nightly Review.
           </p>
         ) : (
-          boxes ? (
-            <CardGrid tasks={tops} onOpen={onOpenTask} />
-          ) : (
-            <div className="space-y-2">
-              {tops.map((t) => (
-                <TaskRow key={t.id} task={t} onOpen={onOpenTask} compact={compact} showCalendar={!compact} />
-              ))}
-            </div>
-          )
+          <ReorderTop tops={tops} onOpen={onOpenTask} boxes={boxes} compact={compact} />
         )}
         {fromFallback && tops.length > 0 && (
           <p className="mt-2 text-[11px] text-muted-foreground">You didn’t pick a Top 3 last night, so these are your highest-priority tasks.</p>

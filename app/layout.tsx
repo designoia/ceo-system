@@ -8,6 +8,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { ServiceWorkerRegistration } from '@/components/pwa/ServiceWorkerRegistration';
 import { InstallPrompt } from '@/components/pwa/InstallPrompt';
 import { UpdateBanner } from '@/components/pwa/UpdateBanner';
+import { THEME_INIT_SCRIPT } from '@/lib/theme';
 import { OfflineIndicator } from '@/components/pwa/OfflineIndicator';
 
 const inter = Inter({ subsets: ['latin'] });
@@ -26,7 +27,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0b0f19',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -39,8 +39,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <meta name="theme-color" content="#0b0f19" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

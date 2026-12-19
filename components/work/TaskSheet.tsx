@@ -8,6 +8,8 @@ import { useStore } from '@/lib/store';
 import { TaskDelegation, TaskPriority } from '@/lib/types';
 import { QUADRANTS } from '@/lib/work';
 import { Checklist, tomorrowOf, useToday } from './TaskParts';
+import { RepeatEditor } from './RepeatEditor';
+import { SnoozeControl } from './SnoozeControl';
 import { GiveToClaude } from '@/components/for-claude/GiveToClaude';
 import { CalendarEntryInput, downloadIcs, googleCalendarUrl } from '@/lib/calendar-export';
 
@@ -104,6 +106,7 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
             </div>
 
             <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain px-5 pb-4 pt-2">
+              {!task.repeat && (
               <div>
                 <Label>Day</Label>
                 <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +154,13 @@ export function TaskSheet({ taskId, onClose }: { taskId: string | null; onClose:
                 </div>
               </div>
 
-              <GiveToClaude title={task.title} notes={task.notes} />
+              )}
+
+              {!task.repeat && task.status !== 'DONE' && <SnoozeControl task={task} />}
+
+              <RepeatEditor task={task} />
+
+              {!task.repeat && <GiveToClaude title={task.title} notes={task.notes} />}
 
               <div>
                 <Label>Calendar</Label>

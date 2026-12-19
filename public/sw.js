@@ -1,6 +1,6 @@
-// Designoia service worker — v2
-const CACHE_VERSION = 'designoia-v2';
-const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+// Designoia service worker — v3 (offline shell)
+const CACHE_VERSION = 'designoia-v3';
+const STATIC_ASSETS = ['/', '/offline.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -44,6 +44,13 @@ self.addEventListener('fetch', (event) => {
         caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached || caches.match('/')))
+      .catch(() =>
+        caches.match(request).then(
+          (cached) =>
+            cached ||
+            // A page we never opened: show the cached app shell (the app is local-first), else the offline page.
+            (request.mode === 'navigate' ? caches.match('/').then((shell) => shell || caches.match('/offline.html')) : Response.error())
+        )
+      )
   );
 });

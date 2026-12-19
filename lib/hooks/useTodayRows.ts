@@ -4,6 +4,7 @@ import { useStore } from '@/lib/store';
 import { Task } from '@/lib/types';
 import { topLevel } from '@/lib/work';
 import { useToday } from './useToday';
+import { isDueOn, isRepeating, viewForDay } from '@/lib/repeat';
 
 const ORDER: Record<string, number> = { TODAY: 1, BLOCKED: 2, DONE: 3 };
 
@@ -15,7 +16,8 @@ export function useTodayRows() {
 
   const doneToday = (t: Task) => !!t.completedAt && new Date(t.completedAt).toLocaleDateString('en-CA', { timeZone: tz }) === today;
 
-  const rows = topLevel(tasks)
+  const habits = tasks.filter(isRepeating).filter((t) => isDueOn(t.repeat!, today)).map((t) => viewForDay(t, today));
+  const rows = [...topLevel(tasks).filter((t) => !t.repeat), ...habits]
     .filter(
       (t) =>
         t.status === 'TODAY' ||

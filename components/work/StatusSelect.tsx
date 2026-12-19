@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { useStore } from '@/lib/store';
 import { Task } from '@/lib/types';
 import { useToday } from '@/lib/hooks/useToday';
+import { useToggleRepeatDay } from '@/lib/hooks/useRepeat';
 
 type Kind = 'not' | 'done' | 'pending' | 'overdue';
 
@@ -26,10 +27,26 @@ const kindOf = (t: Task): Kind => (t.status === 'DONE' ? 'done' : t.status === '
 export function StatusSelect({ task, align = 'right' }: { task: Task; align?: 'left' | 'right' }) {
   const { updateTaskStatus, undoTaskCompletion, rescheduleTask } = useStore();
   const today = useToday();
+  const toggleDay = useToggleRepeatDay();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<'main' | 'date'>('main');
   const kind = kindOf(task);
   const k = KINDS[kind];
+
+  // Repeating task: one tap ticks or unticks today's cell. No pending / reschedule.
+  if (task.repeat) {
+    return (
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); toggleDay(task.id, today); }}
+        aria-label={`Today: ${k.label}. Tap to change`}
+        className={cn('inline-flex min-h-[40px] items-center gap-2 rounded-full px-3.5 text-[13px] font-semibold', k.pill)}
+      >
+        {k.icon}
+        {k.label}
+      </button>
+    );
+  }
 
   const close = () => {
     setOpen(false);

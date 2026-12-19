@@ -21,6 +21,7 @@ import { TrashModal } from '@/components/tasks/TrashModal';
 import { GoogleConnectionCard } from '@/components/integrations/GoogleConnectionCard';
 import { MobileSettingsList } from '@/components/settings/MobileSettingsList';
 import { SyncCard } from '@/components/settings/SyncCard';
+import { ThemeCard } from '@/components/settings/ThemeCard';
 import { WidgetCard } from '@/components/settings/WidgetCard';
 import { useSync } from '@/lib/sync/SyncProvider';
 
@@ -187,6 +188,7 @@ export default function SettingsPage() {
         </div>
       )}
 
+      <ThemeCard />
       <SyncCard />
       <WidgetCard />
 

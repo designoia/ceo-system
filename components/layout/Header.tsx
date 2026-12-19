@@ -1,12 +1,15 @@
 'use client';
 
 import React from 'react';
-import { Plus, Bell, Sparkles } from 'lucide-react';
+import { Plus, Bell, Sparkles, Menu, Search } from 'lucide-react';
+import { useSidebarCollapsed } from '@/lib/hooks/useSidebarCollapsed';
+import { ThemeMenu } from '@/components/layout/ThemeSwitch';
 import { useStore } from '@/lib/store';
 import { NotificationService } from '@/lib/notification-service';
 
 export function Header() {
-  const { setQuickAddOpen, settings } = useStore();
+  const { setQuickAddOpen, setCommandPaletteOpen, settings } = useStore();
+  const [collapsed, toggleSidebar] = useSidebarCollapsed();
 
   const handleEnableNotifications = async () => {
     const perm = await NotificationService.requestPermission();
@@ -21,6 +24,15 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6">
       <div className="flex items-center gap-3">
+        <button
+          onClick={toggleSidebar}
+          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!collapsed}
+          data-testid="sidebar-toggle"
+          className="hidden h-10 w-10 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:flex"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold shadow-sm">
           <Sparkles className="h-5 w-5" />
         </div>
@@ -35,6 +47,16 @@ export function Header() {
       </div>
 
       <div className="flex items-center gap-2">
+        <button
+          onClick={() => setCommandPaletteOpen(true)}
+          aria-label="Search tasks and notes"
+          title="Search (Ctrl/⌘ + Shift + K, or /)"
+          data-testid="search-button"
+          className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <Search className="h-4 w-4" />
+        </button>
+        <ThemeMenu />
         {settings.notificationsEnabled && (
           <button
             onClick={handleEnableNotifications}

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { refreshApprovals } from '@/lib/for-claude/useApprovals';
 import { Bot, ListTodo, ShieldQuestion, RefreshCw } from 'lucide-react';
 
 interface Row {
@@ -69,6 +70,7 @@ export function ForClaudeSections() {
         body: JSON.stringify({ row, decision }),
       });
       if (!res.ok) throw new Error();
+      refreshApprovals(true);
     } catch {
       setError('Could not save your decision — try again');
       await load();

@@ -13,7 +13,10 @@ const PRIORITY: Record<string, number> = { P1: 0, P2: 1, P3: 2 };
 export function useTopThree() {
   const { rows, today } = useTodayRows();
   const open = rows.filter((t) => t.status === 'TODAY');
-  const picked = rows.filter((t) => t.isTop && (t.status === 'TODAY' || t.status === 'DONE')).slice(0, MAX_TOP);
+  const picked = rows
+    .filter((t) => t.isTop && (t.status === 'TODAY' || t.status === 'DONE'))
+    .sort((a, b) => (a.topOrder ?? 99) - (b.topOrder ?? 99))
+    .slice(0, MAX_TOP);
   let tops: Task[] = picked;
   let fromFallback = false;
   if (picked.length === 0) {

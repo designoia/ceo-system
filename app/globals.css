@@ -24,6 +24,10 @@
     --input: 220 13% 88%;
     --ring: 220 90% 56%;
     --radius: 0.75rem;
+
+    --surface-1: 0 0% 100%;
+    --surface-2: 220 20% 98%;
+    --surface-3: 220 14% 95%;
   }
 
   .dark {

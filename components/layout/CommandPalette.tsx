@@ -50,9 +50,24 @@ export function CommandPalette() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      const typing = (el: EventTarget | null) => {
+        const n = el as HTMLElement | null;
+        return !!n && (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.isContentEditable);
+      };
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setCommandPaletteOpen(!isCommandPaletteOpen);
+        if (e.shiftKey) {
+          // Ctrl/Cmd+Shift+K: search tasks and notes
+          setQuickAddOpen(false);
+          setCommandPaletteOpen(!isCommandPaletteOpen);
+        } else {
+          // Ctrl/Cmd+K: quick add (saves to the Inbox), from any screen
+          setCommandPaletteOpen(false);
+          setQuickAddOpen(true);
+        }
+      } else if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !typing(e.target) && !isCommandPaletteOpen) {
+        e.preventDefault();
+        setCommandPaletteOpen(true);
       }
       if (e.key === 'Escape' && isCommandPaletteOpen) {
         setCommandPaletteOpen(false);
@@ -60,7 +75,7 @@ export function CommandPalette() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isCommandPaletteOpen, setCommandPaletteOpen]);
+  }, [isCommandPaletteOpen, setCommandPaletteOpen, setQuickAddOpen]);
 
   useEffect(() => {
     if (isCommandPaletteOpen) {
@@ -148,16 +163,28 @@ export function CommandPalette() {
       });
     }
 
-    const matchedTasks = tasks
-      .filter((t) => !t.isDeleted && !t.parentTaskId)
-      .filter((t) => (q ? t.title.toLowerCase().includes(q) : t.status === 'TODAY'))
-      .slice(0, 6);
+    const alive = tasks.filter((t) => !t.isDeleted);
+    const parentOf = (t: Task) => (t.parentTaskId ? alive.find((p) => p.id === t.parentTaskId) : t);
+    const seen = new Set<string>();
+    const matchedTasks: Task[] = [];
+    for (const t of alive) {
+      const hit = q ? t.title.toLowerCase().includes(q) || (t.notes ?? '').toLowerCase().includes(q) : !t.parentTaskId && t.status === 'TODAY';
+      const p = hit ? parentOf(t) : undefined;
+      if (p && !seen.has(p.id)) { seen.add(p.id); matchedTasks.push(p); }
+    }
+    matchedTasks.splice(8);
+    const noteHint = (t: Task) => {
+      const n = (t.notes ?? '');
+      const i = q ? n.toLowerCase().indexOf(q) : -1;
+      if (i < 0 || t.title.toLowerCase().includes(q)) return null;
+      return `Notes: …${n.slice(Math.max(0, i - 12), i + 28).replace(/\s+/g, ' ')}…`;
+    };
 
     for (const t of matchedTasks) {
       result.push({
         id: `task-${t.id}`,
         label: t.title,
-        hint: t.status === 'DONE' ? 'Done' : t.status,
+        hint: noteHint(t) ?? (t.repeat ? 'Repeating' : t.status === 'DONE' ? 'Done' : t.status),
         icon: t.status === 'DONE' ? <CheckCircle2 className="h-4 w-4 text-emerald-500" /> : <Circle className="h-4 w-4" />,
         action: () => {
           close();
@@ -241,7 +268,7 @@ export function CommandPalette() {
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search or add a task…"
+                    placeholder="Search tasks and notes…"
                     className="flex-1 min-w-0 bg-transparent text-[16px] text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
                   />
                 </div>
@@ -281,7 +308,7 @@ export function CommandPalette() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={handleKeyDownInput}
-                    placeholder="Search tasks, projects, or type a command…"
+                    placeholder="Search tasks, notes and projects…"
                     className="flex-1 bg-transparent text-[14px] text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
                   />
                   <kbd className="text-[10px] text-muted-foreground/60 font-mono border border-border rounded px-1.5 py-0.5">
@@ -331,7 +358,7 @@ export function CommandPalette() {
                           </button>
                         )}
 
-                        {!item.task && item.hint && (
+                        {(!item.task || item.hint?.startsWith('Notes:')) && item.hint && (
                           <span className="text-[10px] text-muted-foreground font-mono shrink-0">{item.hint}</span>
                         )}
                         {idx === selectedIndex && <ArrowRight className="h-3.5 w-3.5 text-primary shrink-0" />}

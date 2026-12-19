@@ -3,19 +3,25 @@
 import React from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FolderKanban, Target, BarChart3, Settings, X, Bot } from 'lucide-react';
+import { FolderKanban, Target, BarChart3, Settings, X, Bot, Activity } from 'lucide-react';
+import { useApprovalsCount } from '@/lib/for-claude/useApprovals';
+import { useTrackerBadge } from '@/lib/tracker/useTracker';
 import { DESIGNOIA_MOTION } from '@/lib/motion';
 
 const MORE_ITEMS = [
   { href: '/goals', label: 'Goals', icon: Target, desc: '5-year plan & roadmap' },
   { href: '/projects', label: 'Projects', icon: FolderKanban, desc: 'Initiatives & progress' },
   { href: '/claude', label: 'With Claude', icon: Bot, desc: 'Tasks you gave to Claude' },
+  { href: '/tracker', label: 'Tracker', icon: Activity, desc: 'Automations, SEO, habits' },
   { href: '/reviews', label: 'Reviews', icon: BarChart3, desc: 'Weekly & monthly review' },
   { href: '/ai', label: 'AI Command Center', icon: Bot, desc: 'Specialized AI business assistants' },
   { href: '/settings', label: 'Settings', icon: Settings, desc: 'Reset, backup & integrations' },
 ];
 
 export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const approvals = useApprovalsCount();
+  const trackerRed = useTrackerBadge();
+  const badgeFor = (href: string) => (href === '/claude' ? approvals : href === '/tracker' ? trackerRed : 0);
   return (
     <AnimatePresence>
       {open && (
@@ -50,7 +56,7 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="px-3 pb-4 space-y-1">
+            <div className="max-h-[65dvh] space-y-1 overflow-y-auto px-3 pb-4">
               {MORE_ITEMS.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -63,10 +69,15 @@ export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => voi
                     <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-foreground shrink-0">
                       <Icon className="h-4 w-4" />
                     </span>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="text-[13px] font-medium text-foreground">{item.label}</div>
                       <div className="text-[11px] text-muted-foreground truncate">{item.desc}</div>
                     </div>
+                    {badgeFor(item.href) > 0 && (
+                      <span data-testid={`more-badge-${item.href.slice(1)}`} className={`ml-auto rounded-full px-2 py-0.5 font-mono text-[11px] font-bold ${item.href === '/tracker' ? 'bg-red-500 text-white' : 'bg-amber-500 text-black'}`}>
+                        {badgeFor(item.href)}
+                      </span>
+                    )}
                   </Link>
                 );
               })}

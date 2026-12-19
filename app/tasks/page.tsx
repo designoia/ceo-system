@@ -7,6 +7,7 @@ import { useStore } from '@/lib/store';
 import { useCalendarFilter } from '@/lib/hooks/useCalendarFilter';
 import { Task } from '@/lib/types';
 import { topLevel } from '@/lib/work';
+import { describeRepeat } from '@/lib/repeat';
 import { PageTransition } from '@/components/motion/PageTransition';
 import { TrashModal } from '@/components/tasks/TrashModal';
 import { CalendarChips, ManageCalendarsSheet } from '@/components/work/CalendarChips';
@@ -54,7 +55,7 @@ function Section({
   );
 }
 
-type Tab = 'all' | 'overdue' | 'today' | 'inbox' | 'upcoming' | 'blocked' | 'done';
+type Tab = 'all' | 'overdue' | 'today' | 'inbox' | 'upcoming' | 'blocked' | 'repeating' | 'done';
 
 export default function TasksPage() {
   const { tasks, deletedTasks, clearAllTasks } = useStore();
@@ -71,18 +72,20 @@ export default function TasksPage() {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get('section');
-    if (q && ['overdue', 'today', 'inbox', 'upcoming', 'blocked', 'done'].includes(q)) {
+    if (q && ['overdue', 'today', 'inbox', 'upcoming', 'blocked', 'repeating', 'done'].includes(q)) {
       setTab(q as Tab);
       if (q === 'done') setShowDone(true);
     }
   }, []);
 
   const groups = useMemo(() => {
-    const list = topLevel(tasks).filter((t) => filter === 'ALL' || t.businessCode === filter);
+    const all = topLevel(tasks).filter((t) => filter === 'ALL' || t.businessCode === filter);
+    const list = all.filter((t) => !t.repeat);
     const by = (...s: Task['status'][]) => list.filter((t) => s.includes(t.status));
     const date = (t: Task) => t.scheduledDate || t.dueDate || '9999';
     return {
-      total: list.length,
+      total: all.length,
+      repeating: all.filter((t) => t.repeat),
       overdue: by('OVERDUE').sort((a, b) => date(a).localeCompare(date(b))),
       today: by('TODAY'),
       inbox: by('INBOX', 'BACKLOG'),
@@ -96,12 +99,13 @@ export default function TasksPage() {
   const open = (t: Task) => setOpenId(t.id);
   const show = (k: Tab) => tab === 'all' || tab === k;
   const tabs: { key: Tab; label: string; n: number }[] = [
-    { key: 'all', label: 'All', n: groups.total - groups.done.length },
+    { key: 'all', label: 'All', n: groups.total - groups.done.length - groups.repeating.length },
     { key: 'overdue', label: 'Overdue', n: groups.overdue.length },
     { key: 'today', label: 'Today', n: groups.today.length },
     { key: 'inbox', label: 'Inbox', n: groups.inbox.length },
     { key: 'upcoming', label: 'Upcoming', n: groups.upcoming.length },
     { key: 'blocked', label: 'Pending', n: groups.blocked.length },
+    { key: 'repeating', label: 'Repeating', n: groups.repeating.length },
     { key: 'done', label: 'Done', n: groups.done.length },
   ];
 
@@ -184,6 +188,23 @@ export default function TasksPage() {
       {show('inbox') && <Section title="Inbox" tasks={groups.inbox} onOpen={open} boxes={boxes} />}
       {show('upcoming') && <Section title="Upcoming" tasks={groups.upcoming} onOpen={open} boxes={boxes} />}
       {show('blocked') && <Section title="Blocked" tasks={groups.blocked} onOpen={open} boxes={boxes} />}
+      {show('repeating') && groups.repeating.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-baseline gap-2 px-1">
+            <h2 className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Repeating</h2>
+            <span className="text-[11px] text-muted-foreground">{groups.repeating.length}</span>
+            <a href="/tracker?tab=habits" className="ml-auto text-[11px] font-semibold text-primary">Habit grid →</a>
+          </div>
+          <div className="space-y-2">
+            {groups.repeating.map((t) => (
+              <button key={t.id} onClick={() => open(t)} className="surface-1 flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl border border-border px-3.5 text-left">
+                <span className="text-[15px] font-medium">{t.title}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{describeRepeat(t.repeat!)}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {tab !== 'all' && tabs.find((t) => t.key === tab)!.n === 0 && (
         <p className="rounded-2xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">Nothing in {tabs.find((t) => t.key === tab)!.label} 🎉</p>
       )}

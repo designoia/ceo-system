@@ -95,6 +95,12 @@ export interface Task {
   isTop?: boolean;
   /** Set when the task was handed to a Claude via the For Claude sheet. */
   givenToClaude?: string;
+  /** Position inside the Top 3 (drag to reorder). Lower comes first. */
+  topOrder?: number;
+  /** Repeating task: one record, shown on Today on each due day. Never copied. */
+  repeat?: RepeatRule;
+  /** Days (YYYY-MM-DD) a repeating task was done. */
+  repeatDone?: string[];
   estimatedMinutes: number;
   scheduledDate?: string;
   scheduledTime?: string; // '23:15'
@@ -126,6 +132,23 @@ export interface Task {
   syncStatus?: SyncStatus;
   syncError?: string;
   lastSyncedAt?: string;
+}
+
+export type RepeatType = 'DAILY' | 'WEEKDAYS' | 'WEEKLY' | 'MONTHLY';
+
+export interface RepeatRule {
+  type: RepeatType;
+  /** WEEKLY: weekdays, 0 = Sunday … 6 = Saturday. */
+  days?: number[];
+  /** MONTHLY: day of the month (1–31). Short months use their last day. */
+  dayOfMonth?: number;
+  /** First day it can be due (YYYY-MM-DD). */
+  startDate: string;
+  paused?: boolean;
+  /** Give to this Claude every due day at 7:30 AM IST (one sheet row per day). */
+  claude?: string;
+  /** Days already written to the sheet, so a day is never sent twice. */
+  sentDates?: string[];
 }
 
 export type TaskSource = 'CEO_OS' | 'GOOGLE_TASKS';
