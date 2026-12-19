@@ -17,6 +17,7 @@ import { ToastContainer } from '@/components/motion/ToastContainer';
 import { ConnectionBanner } from '@/components/motion/ConnectionBanner';
 import { NightlyReview } from '@/components/review/NightlyReview';
 import { RepeatClaudeSync } from '@/components/for-claude/RepeatClaudeSync';
+import { NotificationRunner } from '@/components/notify/NotificationRunner';
 import { SyncBanner } from '@/components/layout/SyncBanner';
 import { ScheduleTaskModal } from '@/components/schedule/ScheduleTaskModal';
 import { ConflictResolutionModal } from '@/components/integrations/ConflictResolutionModal';
@@ -64,6 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <QuickAddModal />
       <NightlyReview />
       <RepeatClaudeSync />
+      <NotificationRunner />
       <CommandPalette />
       <WelcomeBackModal />
       <OverdueReviewModal />

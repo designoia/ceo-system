@@ -1,5 +1,5 @@
-// Designoia service worker — v3 (offline shell)
-const CACHE_VERSION = 'designoia-v3';
+// Designoia service worker — v4 (offline shell + notification clicks)
+const CACHE_VERSION = 'designoia-v4';
 const STATIC_ASSETS = ['/', '/offline.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {
@@ -52,5 +52,23 @@ self.addEventListener('fetch', (event) => {
             (request.mode === 'navigate' ? caches.match('/').then((shell) => shell || caches.match('/offline.html')) : Response.error())
         )
       )
+  );
+});
+
+// Tapping a notification opens (or focuses) the app on the right page.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ('focus' in c) {
+          c.focus();
+          if ('navigate' in c) return c.navigate(url);
+          return;
+        }
+      }
+      return self.clients.openWindow(url);
+    })
   );
 });

@@ -5,21 +5,13 @@ import { Plus, Bell, Sparkles, Menu, Search } from 'lucide-react';
 import { useSidebarCollapsed } from '@/lib/hooks/useSidebarCollapsed';
 import { ThemeMenu } from '@/components/layout/ThemeSwitch';
 import { useStore } from '@/lib/store';
-import { NotificationService } from '@/lib/notification-service';
+import Link from 'next/link';
+import { useNotifyPrefs } from '@/lib/notify/prefs';
 
 export function Header() {
   const { setQuickAddOpen, setCommandPaletteOpen, settings } = useStore();
   const [collapsed, toggleSidebar] = useSidebarCollapsed();
-
-  const handleEnableNotifications = async () => {
-    const perm = await NotificationService.requestPermission();
-    if (perm === 'granted') {
-      NotificationService.sendActionNotification(
-        '🎯 CEO OS Ready',
-        'Action reminders and CEO work block cues are now active.'
-      );
-    }
-  };
+  const [prefs] = useNotifyPrefs();
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6">
@@ -57,15 +49,16 @@ export function Header() {
           <Search className="h-4 w-4" />
         </button>
         <ThemeMenu />
-        {settings.notificationsEnabled && (
-          <button
-            onClick={handleEnableNotifications}
-            title="Enable Action Alerts"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-          >
-            <Bell className="h-4 w-4" />
-          </button>
-        )}
+        <Link
+          href="/settings#notifications"
+          title="Notifications"
+          aria-label="Notification settings"
+          data-testid="bell-link"
+          className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <Bell className="h-4 w-4" />
+          {!prefs.enabled && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" aria-hidden />}
+        </Link>
 
         {/* Desktop only — mobile's primary capture action is the bottom nav's + button */}
         <button
