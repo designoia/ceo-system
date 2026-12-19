@@ -102,9 +102,13 @@ export function errorResponse(err: unknown) {
   let code: SheetsErrorCode = 'error';
   let status = 500;
   let message = msg;
-  if (e.status === 401 || lower.includes('insufficient authentication scopes') || lower.includes('scope')) {
+  // A refresh token Google no longer accepts (revoked, or expired: apps in "Testing" mode lose it after 7 days).
+  const deadGrant = lower.includes('invalid_grant') || lower.includes('failed to refresh token');
+  if (e.status === 401 || deadGrant || lower.includes('insufficient authentication scopes') || lower.includes('scope')) {
     code = 'reconnect'; status = 401;
-    message = 'Google needs to be reconnected so it can use Google Sheets.';
+    message = deadGrant
+      ? 'Your Google sign-in has expired. Reconnect Google to continue.'
+      : 'Google needs to be reconnected so it can use Google Sheets.';
   } else if (lower.includes('has not been used') || lower.includes('is disabled') || lower.includes('api has not')) {
     code = 'api_disabled'; status = 503;
     message = 'The Google Sheets API is not enabled in the Google Cloud project. Enable it, then try again.';
@@ -112,7 +116,13 @@ export function errorResponse(err: unknown) {
     code = 'no_access'; status = 403;
     message = 'The signed-in Google account cannot open this Google Sheet. Sign in with the account that has access to it.';
   }
-  return NextResponse.json({ error: message, code, needsReconnect: code === 'reconnect', detail: msg }, { status });
+  const res = NextResponse.json({ error: message, code, needsReconnect: code === 'reconnect', detail: msg }, { status });
+  // Forget the dead tokens so every screen asks to reconnect instead of retrying them.
+  if (deadGrant) {
+    res.cookies.delete('ceo_google_access_token');
+    res.cookies.delete('ceo_google_refresh_token');
+  }
+  return res;
 }
 
 /**
