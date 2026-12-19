@@ -178,14 +178,7 @@ export function MobileSettingsList() {
         <div className="flex items-center gap-3 px-4 py-3 surface-1">
           <Bell className="h-4 w-4 text-muted-foreground shrink-0" />
           <span className="text-[14px] text-foreground flex-1">Notifications</span>
-          <button
-            onClick={() => updateSettings({ notificationsEnabled: !settings.notificationsEnabled })}
-            className={`relative h-6 w-11 rounded-full transition-colors shrink-0 ${settings.notificationsEnabled ? 'bg-primary' : 'bg-secondary'}`}
-          >
-            <span
-              className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${settings.notificationsEnabled ? 'translate-x-5' : 'translate-x-0.5'}`}
-            />
-          </button>
+          <a href="#notifications" className="min-h-[40px] shrink-0 text-[13px] font-semibold text-primary leading-[40px]">Manage</a>
         </div>
       </div>
 
